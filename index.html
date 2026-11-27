@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>불가리안백</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2b2d31">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 체육관 벽시계처럼 단호하고 크게
+   IDEA: 불가리안백 EMOM 전용 — 매 분 운동이 바뀌고 화면 색이 바뀜
+   PICTURE: 거대한 링과 숫자, 현재 운동 이름
+   COLOUR and TYPE: 운동 빨강 #e5341f, 준비 노랑 #f2b705 / Barlow Condensed + Noto Sans KR
+   LAYOUT: 링 → 버튼 → 오늘 루틴 → 운동 목록 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#6b6b6b,#9a9a9a);--card:light-dark(#f1f1f1,#1e2023);--ph:#2b2d31;--work:#e5341f;--prep:#f2b705}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.stage{background:var(--ph);color:#fff;padding:16px max(4vw,14px) 26px;transition:background .35s}
+.stage[data-p=work]{background:var(--work)}.stage[data-p=prep]{background:var(--prep);color:#1a1400}
+.wrap{max-width:560px;margin:0 auto}
+.ring{position:relative;width:min(84vw,380px);aspect-ratio:1;margin:12px auto 10px}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:14}
+.ring .tr{stroke:rgba(0,0,0,.18)}.ring .pg{stroke:currentColor;stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 12%}
+.ph{font-weight:900;font-size:clamp(20px,6vw,28px);line-height:1.2}
+.t{font:800 clamp(72px,24vw,128px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd{font-weight:700;font-size:16px;opacity:.9}
+.ctl{display:flex;gap:10px;justify-content:center}
+.ctl button{min-height:60px;border:0;border-radius:16px;font:900 19px "Noto Sans KR",sans-serif;cursor:pointer}
+.go{flex:2;background:#fff;color:#141414}
+.sec{flex:1;background:rgba(0,0,0,.24);color:inherit}
+.stage[data-p=prep] .sec{background:rgba(0,0,0,.14)}
+button:focus-visible{outline:3px solid #1d6cff;outline-offset:2px}
+.band{padding:22px max(4vw,14px) 40px}
+h2{font-size:18px;margin:0 0 4px}
+.hint{margin:0 0 12px;color:var(--mute);font-size:14px}
+.rt{list-style:none;padding:0;margin:0 0 28px;counter-reset:n}
+.rt li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:6px 6px 6px 14px;margin-bottom:8px;counter-increment:n}
+.rt li::before{content:counter(n);font:800 20px "Barlow Condensed",sans-serif;color:var(--work);width:16px}
+.rt span{flex:1;font-weight:700}
+.rt button{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:var(--bg);color:var(--mute);font:700 16px sans-serif;cursor:pointer}
+.lib{display:grid;gap:8px}
+.lib button{display:block;width:100%;text-align:start;border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:12px 14px;cursor:pointer;font:inherit}
+.lib b{display:block;font-size:16px}
+.lib small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.lib button.on{outline:2px solid var(--work)}
+.cat{font-size:14px;font-weight:700;color:var(--mute);margin:16px 0 6px}
+.opt{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px;font-size:15px}
+.opt label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.opt input{width:22px;height:22px;accent-color:var(--work)}
+@media(prefers-reduced-motion:reduce){.stage,.ring .pg{transition:none}}
+</style>
+</head>
+<body>
+<section class="stage" id="stage" data-p="idle">
+ <div class="wrap">
+  <div class="ring">
+   <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="tr" cx="100" cy="100" r="90"/><circle class="pg" id="pg" cx="100" cy="100" r="90" stroke-dasharray="565.5" stroke-dashoffset="0"/></svg>
+   <div class="mid"><div class="ph" id="ph">불가리안백</div><div class="t" id="t">01:00</div><div class="rd" id="rd"></div></div>
+  </div>
+  <div class="ctl">
+   <button class="sec" id="reset">리셋</button>
+   <button class="go" id="go">시작</button>
+   <button class="sec" id="skip">다음</button>
+  </div>
+ </div>
+</section>
+
+<section class="band"><div class="wrap">
+ <h2>오늘 루틴</h2>
+ <p class="hint">1분마다 위에서부터 순서대로 돌아가요. 10바퀴.</p>
+ <ol class="rt" id="rt"></ol>
+
+ <h2>불가리안백 운동 목록</h2>
+ <p class="hint">누르면 루틴에 추가돼요.</p>
+ <div id="lib"></div>
+
+ <div class="opt">
+  <label><input type="checkbox" id="o-snd" checked>소리</label>
+  <label><input type="checkbox" id="o-vib" checked>진동</label>
+  <label><input type="checkbox" id="o-voice" checked>운동 이름 음성</label>
+ </div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SEC=60,ROUNDS=10,PREP=10;
+const LIB=[
+ ["기본 3대 동작",[
+  ["스핀","머리 둘레로 백을 크게 돌리기 · 좌우 번갈아"],
+  ["스윙 스쿼트","다리 사이로 스윙 → 어깨에 얹고 스쿼트"],
+  ["스내치","바닥에서 머리 위까지 한 번에 끌어올리기"],
+  ["암 스로우","한쪽 팔로 백을 옆으로 던지듯 회전"]]],
+ ["회전·코어",[
+  ["로테이셔널 스윙","좌우로 몸통을 비틀며 백 스윙"],
+  ["사이드 스윙 숄더 파크","옆으로 스윙해 한쪽 어깨에 얹기 (스핀 기초)"],
+  ["램 스윙","다리 옆에서 등 뒤로 반 바퀴 돌려 메기"],
+  ["바이킹 스윙","대각선으로 머리 위까지 크로스 스윙"]]],
+ ["하체",[
+  ["숄더 스쿼트","백을 어깨에 메고 스쿼트"],
+  ["하이풀 투 스쿼트","백을 팔뚝 위로 당겨 올리고 스쿼트"],
+  ["런지 투 프레스","런지 자세에서 머리 위로 밀어 올리기"],
+  ["스케이터","백 끝을 잡고 좌우로 점프하며 스윙"]]],
+ ["상체·당기기",[
+  ["파워 클린","스윙해서 팔뚝 위로 받아내기"],
+  ["벤트오버 로우","상체 숙이고 백을 배꼽으로 당기기"],
+  ["오버헤드 프레스","가슴 앞에서 머리 위로 밀기"],
+  ["굿모닝","어깨에 메고 엉덩이 접었다 펴기"]]]];
+const DESC=Object.fromEntries(LIB.flatMap(c=>c[1]));
+let exs=store.get("bbRoutine",["스핀","스윙 스쿼트","스내치"]);
+let opt=store.get("bbOpt",{snd:true,vib:true,voice:true});
+let run=false,phase="idle",round=0,dur=1,endAt=0,left=0,lastBeep=-1,wake=null,ac=null;
+const total=()=>ROUNDS*exs.length;
+const exAt=i=>exs[(i-1)%exs.length]||"운동";
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function tone(f,ms,n=1){if(!opt.snd||!ac)return;try{for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(ms/1000+.08);o.frequency.value=f;o.type="square";g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+ms/1000)}}catch(e){}}
+function vib(p){if(opt.vib)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function say(w){if(!opt.voice)return;try{const u=new SpeechSynthesisUtterance(w);u.lang="ko-KR";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+async function lock(on){try{if(on&&!wake&&navigator.wakeLock)wake=await navigator.wakeLock.request("screen");if(!on&&wake){wake.release();wake=null}}catch(e){}}
+
+function setPhase(p,s){phase=p;dur=s;left=s;endAt=performance.now()+s*1000;lastBeep=-1;
+ if(p==="work"){tone(1200,350);vib([300]);say(exAt(round))}else say("준비")}
+function next(){
+ if(phase==="idle"||phase==="done"){round=0;setPhase("prep",PREP);return}
+ round++;if(round>total()){finish();return}setPhase("work",SEC)}
+function finish(){phase="done";run=false;left=0;tone(1000,250,3);vib([200,100,200,100,400]);say("끝, 수고했어요");lock(false)}
+function tick(){
+ if(run){left=(endAt-performance.now())/1000;const c=Math.ceil(left);
+  if(c===10&&lastBeep!==10){lastBeep=10;const nx=nextName();if(nx)say("다음 "+nx)}
+  if(c!==lastBeep&&(c===5||c<=3&&c>=1)){lastBeep=c;tone(c===5?660:880,120);vib(60)}
+  if(left<=0)next()}
+ paint();requestAnimationFrame(tick)}
+function nextName(){return phase==="prep"||phase==="idle"?exAt(1):round<total()?exAt(round+1):""}
+function paint(){
+ $("stage").dataset.p=phase==="work"||phase==="prep"?phase:"idle";
+ $("t").textContent=fmt(phase==="idle"?SEC:left);
+ $("ph").textContent=phase==="work"?exAt(round):phase==="prep"?"준비":phase==="done"?"끝!":"불가리안백";
+ const nx=nextName(),set=Math.max(1,Math.ceil(round/exs.length));
+ $("rd").textContent=phase==="done"?ROUNDS+"바퀴 완료":phase==="idle"?`${exs.length}가지 × ${ROUNDS}바퀴 · ${exs.length*ROUNDS}분`:`${set}/${ROUNDS}바퀴`+(nx?` · 다음 ${nx}`:"");
+ const r=phase==="idle"?1:phase==="done"?0:Math.max(0,left/dur);$("pg").style.strokeDashoffset=565.5*(1-r);
+ $("go").textContent=run?"일시정지":(phase==="idle"||phase==="done"?"시작":"계속")}
+function start(){audio();
+ if(run){run=false;lock(false);return}
+ if(!exs.length)return;
+ if(phase==="idle"||phase==="done"){run=true;lock(true);next();return}
+ endAt=performance.now()+left*1000;run=true;lock(true)}
+function reset(){run=false;phase="idle";round=0;left=0;lock(false)}
+
+function renderRt(){$("rt").innerHTML=exs.map((e,i)=>`<li><span>${esc(e)}</span><button data-u="${i}" aria-label="위로">↑</button><button data-x="${i}" aria-label="빼기">✕</button></li>`).join("");
+ for(const b of document.querySelectorAll(".lib button"))b.classList.toggle("on",exs.includes(b.dataset.n));store.set("bbRoutine",exs)}
+$("lib").innerHTML=LIB.map(([c,items])=>`<div class="cat">${c}</div><div class="lib">${items.map(([n,d])=>`<button data-n="${n}"><b>${n}</b><small>${d}</small></button>`).join("")}</div>`).join("");
+$("lib").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const n=b.dataset.n,i=exs.indexOf(n);if(i<0)exs.push(n);else exs.splice(i,1);if(phase!=="idle")reset();renderRt()});
+$("rt").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.x!=null)exs.splice(+b.dataset.x,1);else{const i=+b.dataset.u;if(i>0)[exs[i-1],exs[i]]=[exs[i],exs[i-1]]}
+ if(phase!=="idle")reset();renderRt()});
+$("go").onclick=start;$("reset").onclick=reset;$("skip").onclick=()=>{if(phase!=="idle"&&phase!=="done")next()};
+for(const k of ["snd","vib","voice"]){$("o-"+k).checked=opt[k];$("o-"+k).onchange=e=>{opt[k]=e.target.checked;store.set("bbOpt",opt)}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&run)lock(true)});
+renderRt();requestAnimationFrame(tick);
+try{if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js")}catch(e){}
+}
+</script>
+</body>
+</html>
